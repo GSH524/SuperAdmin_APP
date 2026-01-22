@@ -101,12 +101,7 @@ const Login = () => {
       const userCredential = await signInWithEmailAndPassword(auth, loginEmail, password);
       
       toast.dismiss(toastId);
-      
-      // --- 3. CHECK & NAVIGATE ---
-      handleNavigation(
-        userCredential.user.email, 
-        isPhone ? identifier : ""
-      );
+      handleNavigation(userCredential.user.email, isPhone ? identifier : "");
 
     } catch (err) {
       console.error(err);
@@ -116,14 +111,31 @@ const Login = () => {
     }
   };
 
+  // --- GOOGLE LOGIN HANDLER ---
   const handleGoogleLogin = async () => {
+    setLoading(true);
     try {
       const provider = new GoogleAuthProvider();
+      // Force account selection prompt
+      provider.setCustomParameters({ prompt: 'select_account' });
+      
       const result = await signInWithPopup(auth, provider);
+      
+      // Navigate using the email from Google
       handleNavigation(result.user.email, "");
+      
     } catch (err) {
-      console.error(err);
-      toast.error("Google Login Failed");
+      console.error("Google Login Error:", err);
+      // Handle specific error codes
+      if (err.code === 'auth/popup-closed-by-user') {
+        toast.error("Login cancelled");
+      } else if (err.code === 'auth/cancelled-popup-request') {
+        // Ignore multiple clicks
+      } else {
+        toast.error(err.message || "Google Login Failed");
+      }
+    } finally {
+        setLoading(false);
     }
   };
 
@@ -202,6 +214,7 @@ const Login = () => {
         <button 
           onClick={handleGoogleLogin}
           type="button"
+          disabled={loading}
           className="w-full py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-slate-600 text-white text-sm font-semibold transition-all flex items-center justify-center gap-3 group"
         >
           <FaGoogle className="text-red-500 group-hover:scale-110 transition-transform" />
