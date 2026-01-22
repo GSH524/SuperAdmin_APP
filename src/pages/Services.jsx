@@ -1,21 +1,38 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { FaCheck, FaCrown, FaStar, FaShieldAlt } from 'react-icons/fa'; 
 import { useNavigate } from 'react-router-dom';
 import { auth } from '../firebase'; 
+import { onAuthStateChanged } from 'firebase/auth'; // ✅ Import this
 import toast, { Toaster } from 'react-hot-toast';
 
 const Services = () => {
   const navigate = useNavigate();
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  // 1. Reliably check Login Status
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+      setLoading(false);
+    });
+    return () => unsubscribe();
+  }, []);
 
   const handlePlanSelection = (plan) => {
-    // 1. Check if user is logged in
-    if (auth.currentUser) {
-      // 2. If Logged in -> Go to Subscription Details with Plan Data
-      navigate('/payment', { state: { plan, ...auth.currentUser } }); // Assuming you want to go to payment directly or a details page first
+    if (loading) return; // Wait for auth check
+
+    if (user) {
+      // ✅ FIX: Navigate to 'subscription-details' first.
+      // The Payment page needs data (address/mobile) that isn't in auth.currentUser.
+      // SubscriptionDetails will fetch that data from Firestore.
+      navigate('/subscription-details', { 
+        state: { plan } 
+      }); 
     } else {
-      // 3. If Not Logged in -> Go to Login
+      // 3. Not Logged In
       localStorage.setItem('pendingPlan', JSON.stringify(plan));
-      toast.error("Please login to proceed with subscription");
+      toast.error("Please login to proceed");
       navigate('/login');
     }
   };
@@ -97,14 +114,12 @@ const Services = () => {
                 style={{ animationDelay: `${index * 150}ms` }}
             >
               
-              {/* Savings Badge */}
               {plan.savings && (
                 <div className="absolute top-0 right-0 bg-yellow-500 text-slate-950 text-[10px] font-bold px-3 py-1.5 rounded-bl-xl z-20 shadow-lg uppercase tracking-wider">
                   {plan.savings}
                 </div>
               )}
 
-              {/* Image Header */}
               <div className="h-56 overflow-hidden relative">
                 <div className={`absolute top-4 left-4 ${plan.badgeColor} backdrop-blur-md text-[10px] font-bold px-3 py-1 rounded-full border border-white/20 text-white z-10 uppercase tracking-wide shadow-lg`}>
                   {plan.badge}
@@ -117,7 +132,6 @@ const Services = () => {
                 <div className="absolute inset-0 bg-linear-to-t from-slate-900 via-slate-900/60 to-transparent"></div>
               </div>
 
-              {/* Card Content */}
               <div className="p-8 flex-1 flex flex-col relative -mt-12">
                 <div className="flex justify-between items-start mb-2">
                   <div>
@@ -146,7 +160,7 @@ const Services = () => {
                   {plan.features.map((feature, idx) => (
                     <li key={idx} className="flex items-start gap-3 text-sm text-slate-300 group/item">
                       <div className={`mt-0.5 p-0.5 rounded-full ${plan.id === 3 ? 'bg-emerald-500/20 text-emerald-400' : 'bg-blue-500/20 text-blue-400'} group-hover:scale-110 transition-transform`}>
-                         <FaCheck size={10} /> 
+                          <FaCheck size={10} /> 
                       </div>
                       <span className="leading-tight group-hover/item:text-white transition-colors">{feature}</span>
                     </li>
@@ -159,8 +173,8 @@ const Services = () => {
                   plan.id === 2 
                     ? 'bg-linear-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-600/20 hover:shadow-blue-600/40' 
                     : 'bg-white text-slate-950 hover:bg-slate-200'
-                }`}>
-                  {/* Shine Effect */}
+                }`}
+                >
                   <div className="absolute inset-0 bg-white/20 translate-y-full group-hover/btn:translate-y-0 transition-transform duration-300"></div>
                   <span className="relative z-10">Choose {plan.duration.split(' ')[0]} Year Plan</span>
                 </button>

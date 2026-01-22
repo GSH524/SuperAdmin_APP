@@ -88,14 +88,14 @@ const Footer = () => {
                     <FaMapMarkerAlt size={12} />
                 </div>
                 <span className="leading-relaxed">
-                    123 Tech Street, Silicon Valley,<br/>Hyderabad, India
+                    KPHB Social Prachar,<br/>Hyderabad, India
                 </span>
               </li>
               <li className="flex items-center gap-4 group">
                 <div className="w-8 h-8 rounded-full bg-slate-900 border border-white/10 flex items-center justify-center text-blue-500 shrink-0 group-hover:border-blue-500 transition-colors">
                     <FaPhoneAlt size={12} />
                 </div>
-                <span className="group-hover:text-white transition-colors cursor-pointer">+91 98765 43210</span>
+                <span className="group-hover:text-white transition-colors cursor-pointer">+91 9347659937</span>
               </li>
               <li className="flex items-center gap-4 group">
                 <div className="w-8 h-8 rounded-full bg-slate-900 border border-white/10 flex items-center justify-center text-blue-500 shrink-0 group-hover:border-blue-500 transition-colors">
