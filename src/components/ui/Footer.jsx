@@ -41,10 +41,10 @@ const Footer = () => {
             
             {/* Social Icons */}
             <div className="flex gap-3 pt-2">
-              <SocialLink href="#" icon={FaFacebookF} color="blue" />
-              <SocialLink href="#" icon={FaTwitter} color="sky" />
-              <SocialLink href="#" icon={FaLinkedinIn} color="indigo" />
-              <SocialLink href="#" icon={FaInstagram} color="pink" />
+              <SocialLink href="https://www.facebook.com/share/17kmocoqxD/" icon={FaFacebookF} color="blue" />
+              <SocialLink href="https://github.com/GSH524" icon={FaTwitter} color="sky" />
+              <SocialLink href="https://www.linkedin.com/in/srihari-gudipati-0410a925a/" icon={FaLinkedinIn} color="indigo" />
+              <SocialLink href="https://www.instagram.com/_srihari_7___?igsh=MXRxY3NkcTlzZ2t1NA==" icon={FaInstagram} color="pink" />
             </div>
           </div>
 
@@ -95,13 +95,13 @@ const Footer = () => {
                 <div className="w-8 h-8 rounded-full bg-slate-900 border border-white/10 flex items-center justify-center text-blue-500 shrink-0 group-hover:border-blue-500 transition-colors">
                     <FaPhoneAlt size={12} />
                 </div>
-                <span className="group-hover:text-white transition-colors cursor-pointer">+91 9347659937</span>
+                <span className="group-hover:text-white transition-colors cursor-pointer"><a href='tel:9347659937'>+91 9347659937</a></span>
               </li>
               <li className="flex items-center gap-4 group">
                 <div className="w-8 h-8 rounded-full bg-slate-900 border border-white/10 flex items-center justify-center text-blue-500 shrink-0 group-hover:border-blue-500 transition-colors">
                     <FaEnvelope size={12} />
                 </div>
-                <span className="group-hover:text-white transition-colors cursor-pointer">support@gshservices.com</span>
+                <span className="group-hover:text-white transition-colors cursor-pointer"><a href='mailto:gudipatisrihari7@gmail.com'>support@gshservices.com</a></span>
               </li>
             </ul>
           </div>

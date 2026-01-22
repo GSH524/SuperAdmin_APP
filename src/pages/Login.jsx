@@ -48,16 +48,17 @@ const Login = () => {
   
   const navigate = useNavigate();
 
-  // --- HARDCODED ADMIN CREDENTIALS ---
+  // --- HARDCODED ADMIN CREDENTIALS (FALLBACK) ---
   const ADMIN_EMAIL = "harigudipati66@gmail.com";
   const ADMIN_PHONE = "9347659938";
 
   // --- NAVIGATION LOGIC ---
-  const handleNavigation = (email, phoneInput) => {
+  const handleNavigation = (email, phoneInput, isAdminByFirestore = false) => {
     const cleanEmail = email ? email.trim().toLowerCase() : "";
     const cleanPhone = phoneInput ? phoneInput.trim() : "";
 
-    const isAdmin = cleanEmail === ADMIN_EMAIL.toLowerCase() || cleanPhone === ADMIN_PHONE;
+    // Check if Hardcoded OR Found in Firestore as Admin
+    const isAdmin = isAdminByFirestore || cleanEmail === ADMIN_EMAIL.toLowerCase() || cleanPhone === ADMIN_PHONE;
 
     if (isAdmin) {
       toast.success("Welcome Admin!");
@@ -86,7 +87,7 @@ const Login = () => {
         const querySnapshot = await getDocs(q);
 
         if (querySnapshot.empty) {
-            // Optional: Check users collection if not in admin
+            // Check users collection if not in admin
             const userQ = query(collection(db, "users"), where("mobile", "==", loginEmail));
             const userSnapshot = await getDocs(userQ);
             
@@ -101,7 +102,13 @@ const Login = () => {
       const userCredential = await signInWithEmailAndPassword(auth, loginEmail, password);
       
       toast.dismiss(toastId);
-      handleNavigation(userCredential.user.email, isPhone ? identifier : "");
+      
+      // Check if user is in adminDetails to determine routing logic better
+      const adminCheckQ = query(collection(db, "adminDetails"), where("email", "==", loginEmail));
+      const adminCheckSnap = await getDocs(adminCheckQ);
+      const isAdminInDB = !adminCheckSnap.empty;
+
+      handleNavigation(userCredential.user.email, isPhone ? identifier : "", isAdminInDB);
 
     } catch (err) {
       console.error(err);
@@ -111,26 +118,33 @@ const Login = () => {
     }
   };
 
-  // --- GOOGLE LOGIN HANDLER ---
+  // --- GOOGLE LOGIN HANDLER (FIXED) ---
   const handleGoogleLogin = async () => {
     setLoading(true);
     try {
       const provider = new GoogleAuthProvider();
-      // Force account selection prompt
       provider.setCustomParameters({ prompt: 'select_account' });
       
       const result = await signInWithPopup(auth, provider);
+      const user = result.user;
       
-      // Navigate using the email from Google
-      handleNavigation(result.user.email, "");
+      // 1. Check if this Google User is an Admin in Firestore
+      const q = query(collection(db, "adminDetails"), where("email", "==", user.email));
+      const querySnapshot = await getDocs(q);
+      
+      const isAdminInDB = !querySnapshot.empty;
+
+      // 2. Navigate based on Database Role OR Hardcoded Email
+      handleNavigation(user.email, "", isAdminInDB);
       
     } catch (err) {
       console.error("Google Login Error:", err);
-      // Handle specific error codes
       if (err.code === 'auth/popup-closed-by-user') {
         toast.error("Login cancelled");
       } else if (err.code === 'auth/cancelled-popup-request') {
-        // Ignore multiple clicks
+        // Ignore double clicks
+      } else if (err.code === 'auth/popup-blocked') {
+        toast.error("Popup blocked. Please allow popups for this site.");
       } else {
         toast.error(err.message || "Google Login Failed");
       }
