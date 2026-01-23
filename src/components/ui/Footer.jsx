@@ -22,11 +22,11 @@ const Footer = () => {
   };
 
   return (
-    <footer className="bg-slate-950 text-slate-400 border-t border-white/5 pt-20 pb-10 font-sans selection:bg-blue-500 selection:text-white">
+    <footer className="bg-slate-950 text-slate-400 border-t border-white/5 py-6 md:pt-20 md:pb-10 font-sans selection:bg-blue-500 selection:text-white">
       <div className="max-w-7xl mx-auto px-6 lg:px-8">
         
-        {/* --- MAIN GRID --- */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 lg:gap-8 mb-16">
+        {/* --- MAIN GRID (HIDDEN ON MOBILE, VISIBLE ON DESKTOP) --- */}
+        <div className="hidden md:grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 lg:gap-8 mb-16">
           
           {/* 1. Brand Section */}
           <div className="space-y-6 pr-4">
@@ -36,10 +36,8 @@ const Footer = () => {
                 </h2>
             </Link>
             <p className="text-sm leading-7 text-slate-400 max-w-xs">
-              Empowering your business with top-tier digital solutions. We provide the enterprise-grade tools you need to succeed in the modern e-commerce landscape.
+              Empowering your business with top-tier digital solutions.
             </p>
-            
-            {/* Social Icons */}
             <div className="flex gap-3 pt-2">
               <SocialLink href="https://www.facebook.com/share/17kmocoqxD/" icon={FaFacebookF} color="blue" />
               <SocialLink href="https://github.com/GSH524" icon={FaTwitter} color="sky" />
@@ -84,35 +82,37 @@ const Footer = () => {
             </h3>
             <ul className="space-y-5 text-sm">
               <li className="flex items-start gap-4 group">
-                <div className="mt-1 w-8 h-8 rounded-full bg-slate-900 border border-white/10 flex items-center justify-center text-blue-500 shrink-0 group-hover:border-blue-500 transition-colors">
+                <div className="mt-1 w-8 h-8 rounded-full bg-slate-900 border border-white/10 flex items-center justify-center text-blue-500 shrink-0">
                     <FaMapMarkerAlt size={12} />
                 </div>
-                <span className="leading-relaxed">
-                    KPHB Social Prachar,<br/>Hyderabad, India
-                </span>
+                <span>Hyderabad, India</span>
               </li>
               <li className="flex items-center gap-4 group">
-                <div className="w-8 h-8 rounded-full bg-slate-900 border border-white/10 flex items-center justify-center text-blue-500 shrink-0 group-hover:border-blue-500 transition-colors">
+                <div className="w-8 h-8 rounded-full bg-slate-900 border border-white/10 flex items-center justify-center text-blue-500 shrink-0">
                     <FaPhoneAlt size={12} />
                 </div>
-                <span className="group-hover:text-white transition-colors cursor-pointer"><a href='tel:9347659937'>+91 9347659937</a></span>
+                <span>+91 9347659937</span>
               </li>
               <li className="flex items-center gap-4 group">
-                <div className="w-8 h-8 rounded-full bg-slate-900 border border-white/10 flex items-center justify-center text-blue-500 shrink-0 group-hover:border-blue-500 transition-colors">
+                <div className="w-8 h-8 rounded-full bg-slate-900 border border-white/10 flex items-center justify-center text-blue-500 shrink-0">
                     <FaEnvelope size={12} />
                 </div>
-                <span className="group-hover:text-white transition-colors cursor-pointer"><a href='mailto:gudipatisrihari7@gmail.com'>support@gshservices.com</a></span>
+                <span>support@gshservices.com</span>
               </li>
             </ul>
           </div>
 
         </div>
 
-        {/* --- FOOTER BOTTOM --- */}
-        <div className="border-t border-white/5 pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-xs tracking-wide">
-          <p className="text-slate-500">
+        {/* --- FOOTER BOTTOM (VISIBLE ON ALL SCREENS) --- */}
+        <div className="md:border-t border-white/5 md:pt-8 flex flex-col md:flex-row justify-center md:justify-between items-center gap-4 text-xs tracking-wide">
+          
+          {/* Copyright - Visible on Mobile & Desktop */}
+          <p className="text-slate-500 text-center md:text-left font-medium">
             &copy; {new Date().getFullYear()} <span className="text-slate-300 font-semibold">GSH Services</span>. All rights reserved.
           </p>
+          
+          {/* Designed By - Now Visible on Mobile too (Removed 'hidden') */}
           <p className="flex items-center gap-1 text-slate-500">
             Designed with <FaHeart className="text-red-500/80 animate-pulse" size={10} /> by <span className="text-slate-300 font-medium">Srihari</span>
           </p>
@@ -139,7 +139,6 @@ const FooterLink = ({ to, label, onClick }) => (
 );
 
 const SocialLink = ({ href, icon: Icon, color }) => {
-    // Mapping hover colors to Tailwind classes safely
     const hoverClasses = {
         blue: "hover:bg-blue-600 hover:border-blue-600",
         sky: "hover:bg-sky-500 hover:border-sky-500",
@@ -150,6 +149,8 @@ const SocialLink = ({ href, icon: Icon, color }) => {
     return (
         <a 
             href={href} 
+            target="_blank"
+            rel="noreferrer"
             className={`w-10 h-10 rounded-full bg-slate-900 border border-white/10 flex items-center justify-center text-slate-400 hover:text-white transition-all duration-300 ${hoverClasses[color]}`}
         >
             <Icon size={14} />

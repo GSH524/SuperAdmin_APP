@@ -10,7 +10,11 @@ import {
   FaUserEdit,
   FaChevronRight,
   FaCreditCard,
-  FaReceipt
+  FaReceipt,
+  FaHome,       // Added
+  FaServicestack, // Added
+  FaInfoCircle, // Added
+  FaEnvelopeOpenText // Added
 } from "react-icons/fa";
 import { motion, AnimatePresence } from "framer-motion";
 import { auth, db } from "../../firebase";
@@ -90,6 +94,7 @@ const NavBar = () => {
     : currentUser?.email?.split('@')[0] || "Guest";
 
   return (
+    <>
     <nav className="sticky top-0 z-50 bg-slate-950/80 backdrop-blur-md border-b border-white/10">
       <Toaster position="top-center" />
       <div className="max-w-7xl mx-auto px-4 h-16 flex justify-between items-center">
@@ -99,7 +104,7 @@ const NavBar = () => {
           GSH Services
         </Link>
 
-        {/* DESKTOP NAV */}
+        {/* DESKTOP NAV (Hidden on Mobile) */}
         <div className="hidden md:flex gap-8 text-sm font-medium">
           {[
             { name: "Home", path: "/" },
@@ -201,38 +206,33 @@ const NavBar = () => {
             </>
           )}
 
-          {/* MOBILE TOGGLE */}
-          <button className="md:hidden text-slate-300 p-1" onClick={() => setMenuOpen(!menuOpen)}>
+          {/* MOBILE TOGGLE (Just for Profile/Logout if needed, Main Nav is at bottom) */}
+          {/* <button className="md:hidden text-slate-300 p-1" onClick={() => setMenuOpen(!menuOpen)}>
             {menuOpen ? <FaTimes size={24} /> : <FaBars size={24} />}
-          </button>
+          </button> */}
         </div>
       </div>
-
-      {/* MOBILE MENU */}
-      <AnimatePresence>
-        {menuOpen && (
-          <motion.div initial={{ height: 0 }} animate={{ height: "auto" }} exit={{ height: 0 }} className="md:hidden bg-slate-900 border-b border-white/10 overflow-hidden">
-            <div className="p-4 space-y-2">
-              {["Home", "Services", "About", "Contact"].map((item) => (
-                <Link 
-                  key={item} 
-                  to={`/${item === "Home" ? "" : item.toLowerCase()}`} 
-                  onClick={() => setMenuOpen(false)}
-                  className={`flex items-center justify-between p-3 rounded-xl font-bold text-sm ${isActive(item === "Home" ? "/" : `/${item.toLowerCase()}`) ? "bg-blue-600/10 text-blue-400 border border-blue-500/20" : "text-slate-300"}`}
-                >
-                  {item} <FaChevronRight size={10} className="opacity-30" />
-                </Link>
-              ))}
-              {currentUser && (
-                <button onClick={handleLogout} className="w-full flex items-center justify-center gap-2 p-3 text-red-400 font-bold text-sm border border-red-500/10 rounded-xl mt-4">
-                  <FaSignOutAlt /> Sign Out
-                </button>
-              )}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </nav>
+
+    {/* --- MOBILE BOTTOM NAVIGATION --- */}
+    <div className="md:hidden fixed bottom-0 left-0 w-full bg-[#020617]/95 backdrop-blur-xl border-t border-white/10 p-2 flex justify-around items-center z-50 pb-safe">
+        {[
+            { name: "Home", path: "/", icon: <FaHome size={18} /> },
+            { name: "Services", path: "/services", icon: <FaServicestack size={18} /> },
+            { name: "About", path: "/about", icon: <FaInfoCircle size={18} /> },
+            { name: "Contact", path: "/contact", icon: <FaEnvelopeOpenText size={18} /> }
+        ].map((tab) => (
+            <Link 
+                key={tab.name} 
+                to={tab.path} 
+                className={`flex flex-col items-center gap-1 p-2 rounded-xl transition-all w-16 ${isActive(tab.path) ? 'text-blue-500 bg-blue-500/10' : 'text-slate-500 hover:text-white'}`}
+            >
+                {tab.icon}
+                <span className="text-[9px] font-bold uppercase tracking-wide">{tab.name}</span>
+            </Link>
+        ))}
+    </div>
+    </>
   );
 };
 

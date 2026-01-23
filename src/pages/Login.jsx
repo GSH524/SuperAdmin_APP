@@ -4,7 +4,7 @@ import {
   signInWithPopup, 
   GoogleAuthProvider 
 } from "firebase/auth";
-import { collection, query, where, getDocs } from "firebase/firestore";
+import { doc, getDoc, collection, query, where, getDocs } from "firebase/firestore";
 import { auth, db } from "../firebase";
 import { useNavigate, Link } from "react-router-dom";
 import toast, { Toaster } from 'react-hot-toast';
@@ -48,24 +48,40 @@ const Login = () => {
   
   const navigate = useNavigate();
 
-  // --- HARDCODED ADMIN CREDENTIALS (FALLBACK) ---
+  // --- HARDCODED ADMIN CREDENTIALS ---
   const ADMIN_EMAIL = "harigudipati66@gmail.com";
   const ADMIN_PHONE = "9347659938";
 
-  // --- NAVIGATION LOGIC ---
-  const handleNavigation = (email, phoneInput, isAdminByFirestore = false) => {
-    const cleanEmail = email ? email.trim().toLowerCase() : "";
-    const cleanPhone = phoneInput ? phoneInput.trim() : "";
+  // --- STRICT ROUTING LOGIC ---
+  const routeUser = async (user) => {
+    try {
+      // 1. Fetch from adminDetails collection (as requested)
+      const docRef = doc(db, "adminDetails", user.uid);
+      const docSnap = await getDoc(docRef);
 
-    // Check if Hardcoded OR Found in Firestore as Admin
-    const isAdmin = isAdminByFirestore || cleanEmail === ADMIN_EMAIL.toLowerCase() || cleanPhone === ADMIN_PHONE;
+      let isSuperAdmin = false;
 
-    if (isAdmin) {
-      toast.success("Welcome Admin!");
-      navigate("/admin-dashboard");
-    } else {
-      toast.success("Welcome Back!");
-      navigate("/buyer-dashboard");
+      if (docSnap.exists()) {
+        const data = docSnap.data();
+        // 2. Check if details match the HARDCODED CREDENTIALS
+        if (data.email === ADMIN_EMAIL || data.mobile === ADMIN_PHONE) {
+            isSuperAdmin = true;
+        }
+      }
+
+      // 3. Navigate based on the match
+      if (isSuperAdmin) {
+        toast.success("Welcome, Super Admin!");
+        setTimeout(() => navigate("/admin-dashboard"), 1000);
+      } else {
+        // "Other Details" -> Buyer Dashboard
+        toast.success("Login Successful!");
+        setTimeout(() => navigate("/buyer-dashboard"), 1000);
+      }
+      
+    } catch (error) {
+      console.error("Routing Error:", error);
+      toast.error("Error fetching user profile.");
     }
   };
 
@@ -78,76 +94,55 @@ const Login = () => {
       let loginEmail = identifier.trim();
       const isPhone = /^\d+$/.test(loginEmail) && loginEmail.length > 6;
 
-      // --- 1. HANDLE MOBILE LOGIN (Lookup Email) ---
+      // Mobile Lookup Logic
       if (isPhone) {
-        const q = query(
-          collection(db, "adminDetails"), 
-          where("mobile", "==", loginEmail) 
-        );
+        // ✅ Check ONLY in adminDetails collection as requested
+        const q = query(collection(db, "adminDetails"), where("mobile", "==", loginEmail));
         const querySnapshot = await getDocs(q);
 
         if (querySnapshot.empty) {
-            // Check users collection if not in admin
-            const userQ = query(collection(db, "users"), where("mobile", "==", loginEmail));
-            const userSnapshot = await getDocs(userQ);
-            
-            if(userSnapshot.empty) throw new Error("Mobile number not found. Please sign up.");
-            loginEmail = userSnapshot.docs[0].data().email;
+            throw new Error("Mobile number not found in records.");
         } else {
             loginEmail = querySnapshot.docs[0].data().email;
         }
       }
 
-      // --- 2. FIREBASE AUTHENTICATION ---
+      // Auth
       const userCredential = await signInWithEmailAndPassword(auth, loginEmail, password);
       
-      toast.dismiss(toastId);
-      
-      // Check if user is in adminDetails to determine routing logic better
-      const adminCheckQ = query(collection(db, "adminDetails"), where("email", "==", loginEmail));
-      const adminCheckSnap = await getDocs(adminCheckQ);
-      const isAdminInDB = !adminCheckSnap.empty;
-
-      handleNavigation(userCredential.user.email, isPhone ? identifier : "", isAdminInDB);
+      toast.dismiss(toastId); 
+      await routeUser(userCredential.user);
 
     } catch (err) {
       console.error(err);
-      toast.error(err.message.replace("Firebase: ", ""), { id: toastId });
+      toast.dismiss(toastId);
+      let errorMessage = "Login Failed";
+      if (err.code === 'auth/invalid-credential') errorMessage = "Invalid Email or Password.";
+      else if (err.message) errorMessage = err.message.replace("Firebase: ", "");
+      
+      toast.error(errorMessage);
     } finally {
       setLoading(false);
     }
   };
 
-  // --- GOOGLE LOGIN HANDLER (FIXED) ---
   const handleGoogleLogin = async () => {
     setLoading(true);
+    const toastId = toast.loading("Connecting to Google...");
     try {
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
       
       const result = await signInWithPopup(auth, provider);
-      const user = result.user;
+      toast.dismiss(toastId);
       
-      // 1. Check if this Google User is an Admin in Firestore
-      const q = query(collection(db, "adminDetails"), where("email", "==", user.email));
-      const querySnapshot = await getDocs(q);
-      
-      const isAdminInDB = !querySnapshot.empty;
-
-      // 2. Navigate based on Database Role OR Hardcoded Email
-      handleNavigation(user.email, "", isAdminInDB);
+      // Pass the user object to the routing logic
+      await routeUser(result.user);
       
     } catch (err) {
       console.error("Google Login Error:", err);
-      if (err.code === 'auth/popup-closed-by-user') {
-        toast.error("Login cancelled");
-      } else if (err.code === 'auth/cancelled-popup-request') {
-        // Ignore double clicks
-      } else if (err.code === 'auth/popup-blocked') {
-        toast.error("Popup blocked. Please allow popups for this site.");
-      } else {
-        toast.error(err.message || "Google Login Failed");
-      }
+      toast.dismiss(toastId);
+      toast.error("Google Login Cancelled or Failed");
     } finally {
         setLoading(false);
     }
@@ -155,7 +150,7 @@ const Login = () => {
 
   return (
     <div className="min-h-screen w-full flex items-center justify-center p-4 bg-slate-950 relative overflow-hidden font-sans">
-      <Toaster position="top-center" />
+      <Toaster position="top-center" toastOptions={{ duration: 3000 }} />
 
       {/* --- Ambient Background Effects --- */}
       <div className="absolute top-[-10%] left-[-10%] w-125 h-125 bg-blue-600/20 rounded-full blur-[100px] pointer-events-none animate-pulse"></div>
@@ -164,19 +159,16 @@ const Login = () => {
       {/* --- Main Card --- */}
       <div className="w-full max-w-md bg-slate-900/50 backdrop-blur-2xl border border-white/10 shadow-2xl rounded-3xl p-8 sm:p-10 relative z-10 transition-all hover:border-white/20">
         
-        {/* Back Link */}
         <Link to="/" className="absolute top-8 left-8 text-slate-500 hover:text-white transition-colors">
             <FaArrowLeft />
         </Link>
 
-        {/* Header */}
         <div className="text-center mb-8 mt-4">
           <h2 className="text-3xl font-bold text-white mb-2 tracking-tight">Welcome Back</h2>
           <p className="text-slate-400 text-sm">Sign in to access your dashboard</p>
         </div>
 
         <form onSubmit={handleLogin} className="space-y-5">
-          
           <InputField 
             icon={identifier && /^\d+$/.test(identifier) ? FaPhone : FaEnvelope} 
             type="text" 
