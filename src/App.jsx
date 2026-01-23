@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, Suspense, lazy } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { onAuthStateChanged } from 'firebase/auth';
@@ -6,27 +6,30 @@ import { doc, getDoc } from 'firebase/firestore';
 import { auth, db } from './firebase'; 
 import { setUser, logoutUser } from './redux/userSlice'; 
 
+// Non-Lazy Imports (Layouts & Critical UI)
 import NavBar from './components/ui/NavBar';
 import Footer from './components/ui/Footer';
+import VortexLoader from './pages/VortexLoader'; // Ensure this matches your file path
 
-// Pages & Dashboards
-import About from './pages/About';
-import Home from "./pages/Home";
-import Services from "./pages/Services";
-import Contact from "./pages/Contact";
-import Signup from "./pages/Signup";
-import Login from "./pages/Login";
-import ForgotPassword from './pages/ForgotPassword';
-import PrivacyPolicy from "./pages/PrivacyPolicy";
-import TermsOfService from './pages/TermsOfService';
-import FAQ from './pages/FAQ';
-import HelpCenter from './pages/HelpCenter';
-import AdminDashboard from './dashboards/AdminDashboard'; 
-import BuyerDashboard from './dashboards/BuyerDashboard';
-import ProfileEdit from './pages/ProfileEdit';
-import SubscriptionDetails from './pages/SubscriptionDetails';
-import Payment from './pages/Payment';
-import OrderSuccess from './pages/OrderSuccess';
+// --- Lazy Load Pages ---
+const Home = lazy(() => import("./pages/Home"));
+const About = lazy(() => import('./pages/About'));
+const Services = lazy(() => import("./pages/Services"));
+const Contact = lazy(() => import("./pages/Contact"));
+const Signup = lazy(() => import("./pages/Signup"));
+const Login = lazy(() => import("./pages/Login"));
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
+const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
+const TermsOfService = lazy(() => import('./pages/TermsOfService'));
+const FAQ = lazy(() => import('./pages/FAQ'));
+const HelpCenter = lazy(() => import('./pages/HelpCenter'));
+const AdminDashboard = lazy(() => import('./dashboards/AdminDashboard')); 
+const BuyerDashboard = lazy(() => import('./dashboards/BuyerDashboard'));
+const ProfileEdit = lazy(() => import('./pages/ProfileEdit'));
+const SubscriptionDetails = lazy(() => import('./pages/SubscriptionDetails'));
+const Payment = lazy(() => import('./pages/Payment'));
+const OrderSuccess = lazy(() => import('./pages/OrderSuccess'));
+const PageNotFound = lazy(() => import('./pages/PageNotFound'));
 
 const App = () => {
   const location = useLocation();
@@ -67,7 +70,7 @@ const App = () => {
           // 3. Dispatch to Global Redux Store
           dispatch(setUser({
             currentUser: { uid: user.uid, email: user.email },
-            userData: firestoreData, // Contains profileImage, firstName
+            userData: firestoreData, 
             role: userRole
           }));
 
@@ -75,7 +78,6 @@ const App = () => {
           console.error("Error fetching user data:", error);
         }
       } else {
-        // User is logged out
         dispatch(logoutUser());
       }
     });
@@ -83,42 +85,43 @@ const App = () => {
     return () => unsubscribe();
   }, [dispatch]);
 
-  // Hide NavBar on Dashboards
-  const isDashboardRoute = 
-    location.pathname.startsWith('/admin-dashboard') || 
-    location.pathname.startsWith('/buyer-dashboard');
-
   return (
     <>
-         <NavBar /> 
+      <NavBar /> 
       
-      <Routes>
-        <Route path='/' element={<Home />} />
-        <Route path='/services' element={<Services />} />
-        <Route path='/about' element={<About />} />
-        <Route path='/contact' element={<Contact />} />
-        
-        {/* Auth Routes */}
-        <Route path='/login' element={<Login />} />
-        <Route path='/signup' element={<Signup />} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
-        <Route path='/profile-edit' element={<ProfileEdit/>}/>
-        
-        {/* Dashboard Routes */}
-        <Route path='/admin-dashboard' element={<AdminDashboard />} />
-        <Route path='/buyer-dashboard' element={<BuyerDashboard />} />
-        <Route path="/subscription-details" element={<SubscriptionDetails />} />
-        <Route path="/payment" element={<Payment />} />
-        <Route path="/order-success" element={<OrderSuccess />} />
+      {/* Suspense wraps the Routes. 
+        While any lazy component is loading, <VortexLoader /> is displayed.
+      */}
+      <Suspense fallback={<VortexLoader />}>
+        <Routes>
+          <Route path='/' element={<Home />} />
+          <Route path='/services' element={<Services />} />
+          <Route path='/about' element={<About />} />
+          <Route path='/contact' element={<Contact />} />
+          
+          {/* Auth Routes */}
+          <Route path='/login' element={<Login />} />
+          <Route path='/signup' element={<Signup />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path='/profile-edit' element={<ProfileEdit/>}/>
+          
+          {/* Dashboard Routes */}
+          <Route path='/admin-dashboard' element={<AdminDashboard />} />
+          <Route path='/buyer-dashboard' element={<BuyerDashboard />} />
+          <Route path="/subscription-details" element={<SubscriptionDetails />} />
+          <Route path="/payment" element={<Payment />} />
+          <Route path="/order-success" element={<OrderSuccess />} />
 
-        {/* Legal & Help */}
-        <Route path="/privacy-policy" element={<PrivacyPolicy />} />
-        <Route path="/terms" element={<TermsOfService />} />
-        <Route path="/faq" element={<FAQ />} />
-        <Route path="/help" element={<HelpCenter />} />
-      </Routes>
+          {/* Legal & Help */}
+          <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+          <Route path="/terms" element={<TermsOfService />} />
+          <Route path="/faq" element={<FAQ />} />
+          <Route path="/help" element={<HelpCenter />} />
+          <Route path="*" element={<PageNotFound/>}/>
+        </Routes>
+      </Suspense>
 
-         <Footer /> 
+      <Footer /> 
     </>
   );
 }
